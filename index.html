@@ -13,8 +13,8 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1628'/%3E%3Cpath d='M32 12c2 8 12 11 12 23a12 12 0 0 1-24 0c0-5 2.5-8 5-10 0 4 2 6 4 7-1-6 1-14 3-20z' fill='%23ff7a45'/%3E%3Cpath d='M32 34c2 3 5 5 5 9a5 5 0 0 1-10 0c0-4 3-5 5-9z' fill='%23ffd166'/%3E%3C/svg%3E"
     />
-    <script type="module" crossorigin src="./assets/index-C5w74SSR.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-w8b3uEof.css">
+    <script type="module" crossorigin src="./assets/index-C2__ApOr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-cCWs9Ym_.css">
   </head>
   <body>
     <div id="app" inert>
@@ -75,16 +75,19 @@
         <aside class="panel panel-left" aria-label="Escenarios de demostración">
           <div class="panel-head">
             <h2>Escenarios</h2>
-            <span class="panel-tag">Clic para simular</span>
+            <span class="panel-tag">11 escenarios</span>
           </div>
-          <p class="panel-lead">Inyecta un evento en la vivienda y observa cómo responde el sistema en tiempo real.</p>
+          <p class="panel-lead">
+            Inyecta un evento en la vivienda y observa la simulación: el fuego crece, el humo se propaga y el panel decide.
+          </p>
           <div id="scenarioList" class="scenarios"></div>
 
           <div class="howto">
             <h2>Cómo probar</h2>
             <ol>
-              <li>Elige un escenario y mira el detector y la zona afectada.</li>
-              <li>La <b class="txt-amber">alerta</b> avisa; la <b class="txt-red">alarma</b> activa sirena y balizas.</li>
+              <li>Elige un escenario: el fuego crece y el humo se propaga por puertas y arcos.</li>
+              <li>Cada zona pasa por <b class="txt-amber">verificación</b> antes de confirmar la alerta; la <b class="txt-red">alarma</b> activa sirena y balizas.</li>
+              <li>Compara <b>Dormitorio 2</b> con y sin <b>puerta cerrada</b>: el humo queda confinado.</li>
               <li>Pulsa <b>Silenciar</b> y después <b>Restablecer</b> para volver a la normalidad.</li>
             </ol>
           </div>
@@ -142,7 +145,7 @@
                   <span class="zc-metric-value" id="zcTemp">22.6 °C</span>
                 </div>
                 <div class="zc-bar"><i id="zcTempBar" class="zc-bar-fill is-temp"></i></div>
-                <div class="zc-metric-foot">Umbral de alarma: 57 °C</div>
+                <div class="zc-metric-foot" id="zcTempFoot">ΔT 0 °C/min · Alarma 57 °C</div>
               </div>
               <div class="zc-metric">
                 <div class="zc-metric-top">
