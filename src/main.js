@@ -29,14 +29,17 @@ ui = new UI(system, {
   onScenario: (id) => {
     siren.unlock();
     system.activateScenario(id);
+    siren.setPlaying(system.sirenOn);
     ui.update();
   },
   onSilence: () => {
     system.silence();
+    siren.setPlaying(system.sirenOn);
     ui.update();
   },
   onReset: () => {
     system.reset();
+    siren.setPlaying(system.sirenOn);
     ui.update();
   },
   onSpeed: (value) => {
