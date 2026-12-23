@@ -8,7 +8,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "node --test tests/simulation.test.mjs"
+    "test": "node --test tests/simulation.test.mjs tests/audio.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
