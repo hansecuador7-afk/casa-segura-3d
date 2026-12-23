@@ -1,6 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSirenWavBlob, detectIOS } from '../src/audio.js';
+import { createSirenWavBlob, detectIOS, SILENT_WAV_DATA_URL } from '../src/audio.js';
+
+test('el WAV silencioso de desbloqueo es un PCM mono mínimo válido', () => {
+  assert.ok(SILENT_WAV_DATA_URL.startsWith('data:audio/wav;base64,'));
+  const buf = Buffer.from(SILENT_WAV_DATA_URL.split(',')[1], 'base64');
+  assert.equal(buf.length, 48);
+  assert.equal(buf.subarray(0, 4).toString(), 'RIFF');
+  assert.equal(buf.subarray(8, 12).toString(), 'WAVE');
+  assert.equal(buf.readUInt16LE(20), 1, 'PCM');
+  assert.equal(buf.readUInt16LE(22), 1, 'mono');
+  assert.equal(buf.readUInt32LE(24), 44100);
+  assert.equal(buf.readUInt16LE(34), 16);
+  assert.equal(buf.subarray(38, 42).toString(), 'data');
+  assert.equal(buf.readUInt32LE(42), 2, 'una sola muestra');
+  // Valor 1/32767: inaudible (< -90 dBFS).
+  assert.ok(Math.abs(buf.readInt16LE(46)) <= 1);
+});
 
 test('el WAV de la sirena es un PCM mono válido de 2,28 s', async () => {
   const blob = createSirenWavBlob();

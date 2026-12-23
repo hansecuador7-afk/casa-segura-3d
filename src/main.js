@@ -74,10 +74,11 @@ try {
   host.replaceChildren(fallback);
 }
 
-// Desbloquea el audio en el primer gesto del usuario (política de autoplay).
+// Desbloquea el audio en gestos válidos para iOS (click/touchend/keydown, además de pointerdown).
 const unlockAudio = () => siren.unlock();
-window.addEventListener('pointerdown', unlockAudio, { passive: true });
-window.addEventListener('keydown', unlockAudio, { passive: true });
+for (const evt of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(evt, unlockAudio, { passive: true, capture: true });
+}
 
 ui.setSelectedZone(null);
 ui.setSoundEnabled(siren.enabled);
