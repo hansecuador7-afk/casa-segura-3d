@@ -13,11 +13,11 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1628'/%3E%3Cpath d='M32 12c2 8 12 11 12 23a12 12 0 0 1-24 0c0-5 2.5-8 5-10 0 4 2 6 4 7-1-6 1-14 3-20z' fill='%23ff7a45'/%3E%3Cpath d='M32 34c2 3 5 5 5 9a5 5 0 0 1-10 0c0-4 3-5 5-9z' fill='%23ffd166'/%3E%3C/svg%3E"
     />
-    <script type="module" crossorigin src="./assets/index-BEsgdGkM.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CnfyExzl.css">
+    <script type="module" crossorigin src="./assets/index-C5w74SSR.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-w8b3uEof.css">
   </head>
   <body>
-    <div id="app">
+    <div id="app" inert>
       <header class="topbar">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
@@ -218,6 +218,38 @@
           <p class="panel-foot">Demo interactiva · Sensores y lecturas simulados · <span id="simSpeedLabel">1×</span></p>
         </aside>
       </main>
+    </div>
+
+    <!-- Pantalla inicial: pide permiso para reproducir sonidos -->
+    <div id="welcome" class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeText">
+      <div class="welcome-card">
+        <div class="welcome-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H3v6h3l5 4V5z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        </div>
+        <span class="welcome-kicker">Casa Segura · Demo interactiva</span>
+        <h2 id="welcomeTitle">Activa el sonido para empezar</h2>
+        <p id="welcomeText" class="welcome-text">
+          Esta demo incluye una <strong>sirena de alarma</strong>. Para escucharla, permite la reproducción de audio en tu
+          dispositivo.
+        </p>
+        <button type="button" id="welcomeEnable" class="welcome-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+          Activar sonido y entrar
+        </button>
+        <button type="button" id="welcomeMuted" class="welcome-link">Entrar sin sonido</button>
+        <p class="welcome-note">
+          Escucharás un tono breve de confirmación. La sirena solo suena cuando se activa una alarma o un simulacro. En
+          iPhone, verifica el volumen multimedia.
+        </p>
+      </div>
     </div>
 
   </body>
