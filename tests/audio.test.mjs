@@ -1,6 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSirenWavBlob, detectIOS, SILENT_WAV_DATA_URL } from '../src/audio.js';
+import {
+  createSirenWavBlob,
+  createConfirmWavBlob,
+  detectIOS,
+  SILENT_WAV_DATA_URL,
+} from '../src/audio.js';
+
+test('el tono de confirmación es un WAV válido, breve y audible', async () => {
+  const blob = createConfirmWavBlob();
+  assert.equal(blob.type, 'audio/wav');
+  const ab = await blob.arrayBuffer();
+  const v = new DataView(ab);
+  assert.equal(v.getUint16(20, true), 1, 'PCM');
+  assert.equal(v.getUint16(22, true), 1, 'mono');
+  assert.equal(v.getUint32(24, true), 22050);
+  assert.equal(v.getUint16(34, true), 16);
+  const dataBytes = v.getUint32(40, true);
+  assert.equal(dataBytes, ab.byteLength - 44);
+  const samples = dataBytes / 2;
+  const dur = samples / 22050;
+  assert.ok(dur > 0.35 && dur < 0.6, `duración breve (~0.43 s, fue ${dur.toFixed(2)})`);
+
+  let peak = 0;
+  let last = 0;
+  for (let i = 0; i < samples; i++) {
+    const s = v.getInt16(44 + i * 2, true);
+    peak = Math.max(peak, Math.abs(s));
+    last = s;
+  }
+  assert.ok(peak > 4000 && peak < 16000, `pico audible pero moderado (fue ${peak})`);
+  assert.ok(Math.abs(last) < 200, 'debe terminar en silencio (sin clic)');
+  assert.ok(Math.abs(v.getInt16(44, true)) < 200, 'debe empezar en silencio (sin clic)');
+});
 
 test('el WAV silencioso de desbloqueo es un PCM mono mínimo válido', () => {
   assert.ok(SILENT_WAV_DATA_URL.startsWith('data:audio/wav;base64,'));

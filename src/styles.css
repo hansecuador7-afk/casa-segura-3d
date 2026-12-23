@@ -1542,6 +1542,176 @@ button:focus-visible {
   opacity: 0.78;
 }
 
+/* ------------------------------------------------------------ pantalla de bienvenida (permiso de audio) */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(900px 620px at 50% 32%, rgba(26, 48, 84, 0.86), rgba(4, 8, 16, 0.93) 72%),
+    rgba(4, 8, 16, 0.9);
+  backdrop-filter: blur(10px);
+  overflow-y: auto;
+}
+
+.welcome-card {
+  width: min(464px, 100%);
+  padding: 30px 28px 22px;
+  text-align: center;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(23, 40, 68, 0.97), rgba(11, 21, 38, 0.98));
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  animation: welcomeIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.welcome-icon {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(145deg, #ff8a4c 0%, #ef4b2b 62%, #cb331b 100%);
+  box-shadow: 0 14px 34px rgba(239, 75, 43, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.welcome-icon svg {
+  width: 31px;
+  height: 31px;
+}
+
+.welcome-icon::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 25px;
+  border: 1px solid rgba(255, 132, 82, 0.45);
+  animation: welcomePulse 2.4s ease-out infinite;
+}
+
+.welcome-kicker {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.welcome-card h2 {
+  margin: 0 0 10px;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.welcome-text {
+  max-width: 360px;
+  margin: 0 auto 20px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.welcome-text strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.welcome-btn {
+  width: 100%;
+  height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ff8a4c 0%, #ef4b2b 64%, #d63a1f 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(239, 75, 43, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.12s ease, filter 0.18s, box-shadow 0.18s;
+}
+
+.welcome-btn svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.welcome-btn:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 15px 34px rgba(239, 75, 43, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.welcome-btn:active {
+  transform: translateY(1px);
+}
+
+.welcome-link {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s, background 0.16s;
+}
+
+.welcome-link:hover {
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.09);
+}
+
+.welcome-note {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@keyframes welcomeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes welcomePulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
 /* ------------------------------------------------------------ animaciones */
 @keyframes softBlink {
   0%,
@@ -1756,6 +1926,12 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
+  .welcome-card {
+    padding: 24px 18px 18px;
+  }
+  .welcome-card h2 {
+    font-size: 21px;
+  }
   .brand-text p {
     display: none;
   }

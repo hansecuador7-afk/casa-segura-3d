@@ -1,13 +1,14 @@
 // Sirena bitonal del sistema de alarma.
 // - Escritorio / Android: Web Audio API (oscilador persistente + ganancia).
 // - iPhone / iPad: un único elemento <audio> reutilizado.
-//     * En iOS el volumen de <audio> NO se puede cambiar por JavaScript (siempre es 1),
-//       así que no se puede "silenciar" una sirena en bucle subiendo/bajando el volumen.
-//     * En su lugar, el primer gesto del usuario desbloquea el elemento reproduciendo
-//       un WAV silencioso de 1 muestra (truco de desbloqueo de Safari iOS). Cuando hay
-//       alarma se cambia el src del MISMO elemento a la sirena y se llama play();
-//       al silenciar/restablecer se pausa. El elemento nunca se destruye.
-//     * Además se declara navigator.audioSession.type = 'playback' (Safari 16.4+).
+//     * En iOS el volumen de <audio> NO se puede cambiar por JavaScript (siempre es 1).
+//     * La pantalla de bienvenida pide permiso con un botón: dentro de ese clic se
+//       reproduce un tono breve de confirmación con el MISMO elemento que luego usa
+//       la sirena. WebKit marca ese elemento como "desbloqueado" para toda la sesión
+//       (mismo elemento, sin recrearlo; nunca se llama load() durante el desbloqueo).
+//     * Cuando hay alarma se cambia el src de ese mismo elemento a la sirena y se
+//       llama play(); al silenciar/restablecer se pausa. El elemento nunca se destruye.
+//     * Se declara navigator.audioSession.type = 'playback' (Safari 16.4+).
 
 export function detectIOS(nav) {
   if (!nav) return false;
@@ -17,30 +18,22 @@ export function detectIOS(nav) {
   return nav.platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1;
 }
 
-const TONE_MS = 380; // duración de cada tono (grave / agudo)
+const TONE_MS = 380; // duración de cada tono de la sirena (grave / agudo)
 const TONE_REPEATS = 3; // 3 pares grave-agudo => 2,28 s en bucle
 const WAV_SR = 22050;
 
-// WAV PCM de 1 muestra en silencio (cabecera válida + 2 bytes a cero).
+// WAV PCM de 1 muestra en silencio (cabecera válida + 2 bytes a ~0).
 export const SILENT_WAV_DATA_URL =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-/**
- * Genera un WAV PCM 16 bits mono con el patrón bitonal de la sirena (640 Hz / 920 Hz).
- * Devuelve un Blob listo para usar como src de un elemento <audio>.
- */
-export function createSirenWavBlob() {
-  const segDur = TONE_MS / 1000;
-  const segments = TONE_REPEATS * 2;
-  const total = Math.round(WAV_SR * segDur * segments); // 50274 muestras
-  const buffer = new ArrayBuffer(44 + total * 2);
+function makeWavBuffer(totalSamples) {
+  const buffer = new ArrayBuffer(44 + totalSamples * 2);
   const view = new DataView(buffer);
   const writeStr = (offset, str) => {
     for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
   };
-
   writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + total * 2, true);
+  view.setUint32(4, 36 + totalSamples * 2, true);
   writeStr(8, 'WAVE');
   writeStr(12, 'fmt ');
   view.setUint32(16, 16, true); // tamaño del bloque fmt
@@ -51,7 +44,19 @@ export function createSirenWavBlob() {
   view.setUint16(32, 2, true); // alineación de bloque
   view.setUint16(34, 16, true); // bits por muestra
   writeStr(36, 'data');
-  view.setUint32(40, total * 2, true);
+  view.setUint32(40, totalSamples * 2, true);
+  return view;
+}
+
+/**
+ * WAV PCM 16 bits mono con el patrón bitonal de la sirena (640 Hz / 920 Hz).
+ * Devuelve un Blob listo para usar como src de un elemento <audio>.
+ */
+export function createSirenWavBlob() {
+  const segDur = TONE_MS / 1000;
+  const segments = TONE_REPEATS * 2;
+  const total = Math.round(WAV_SR * segDur * segments); // 50274 muestras
+  const view = makeWavBuffer(total);
 
   for (let i = 0; i < total; i++) {
     const t = i / WAV_SR;
@@ -72,7 +77,38 @@ export function createSirenWavBlob() {
     view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
   }
 
-  return new Blob([buffer], { type: 'audio/wav' });
+  return new Blob([view], { type: 'audio/wav' });
+}
+
+/**
+ * Tono breve de confirmación ("ya se escucha") que se reproduce al activar el sonido.
+ * Dos notas suaves (880 Hz y 1174,66 Hz), ~0,4 s. Es el primer sonido audible en iOS
+ * y sirve para desbloquear el elemento <audio> dentro del gesto del usuario.
+ */
+export function createConfirmWavBlob() {
+  const notes = [
+    { freq: 880, start: 0, dur: 0.16 },
+    { freq: 1174.66, start: 0.17, dur: 0.24 },
+  ];
+  const total = Math.round(WAV_SR * 0.43);
+  const view = makeWavBuffer(total);
+
+  for (let i = 0; i < total; i++) {
+    const t = i / WAV_SR;
+    let value = 0;
+    for (const n of notes) {
+      if (t < n.start || t >= n.start + n.dur) continue;
+      const local = t - n.start;
+      const attack = Math.min(1, local / 0.01);
+      const release = Math.min(1, (n.dur - local) / 0.035);
+      const env = Math.max(0, Math.min(attack, release)) * Math.exp(-local * 4.5);
+      value += (Math.sin(2 * Math.PI * n.freq * local) + 0.25 * Math.sin(2 * Math.PI * 2 * n.freq * local)) * env * 0.3;
+    }
+    const sample = Math.max(-1, Math.min(1, value));
+    view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+  }
+
+  return new Blob([view], { type: 'audio/wav' });
 }
 
 export class Siren {
@@ -91,9 +127,10 @@ export class Siren {
     this._ios = detectIOS(typeof navigator !== 'undefined' ? navigator : null);
     this._audioEl = null;
     this._sirenUrl = null;
+    this._confirmUrl = null;
     this._mediaUnlocked = false;
-    this._mediaUnlocking = false;
-    this._mediaActive = 'none'; // 'none' | 'silent' | 'siren'
+    this._mediaBusy = false;
+    this._mediaActive = 'none'; // 'none' | 'silent' | 'confirm' | 'siren'
     this._mediaUnavailable = false;
 
     // --- estado común
@@ -101,9 +138,18 @@ export class Siren {
     this.playing = false;
 
     if (typeof document !== 'undefined') {
-      // Al volver del segundo plano intentamos reanudar la salida si ya estaba activada.
+      // Al volver del segundo plano, reanudar si ya estaba desbloqueado (nunca desbloquear aquí).
       this._onVisibility = () => {
-        if (!document.hidden && (this.ctx || this._audioEl)) this.unlock();
+        if (document.hidden) return;
+        this._configureSession();
+        if (this._useWebAudio()) {
+          if (this.ctx) {
+            this._ensureWebAudio();
+            this._applyGain();
+          }
+          return;
+        }
+        if (this._audioEl && this._mediaUnlocked && this.playing && this.enabled) this._startMedia();
       };
       document.addEventListener('visibilitychange', this._onVisibility);
     }
@@ -130,9 +176,10 @@ export class Siren {
   }
 
   /**
-   * Debe llamarse dentro de un gesto del usuario (click, touchend, keydown, pointerdown).
-   * En iOS desbloquea el elemento <audio> con un WAV silencioso; en el resto crea/reanuda
-   * el AudioContext y deja el grafo de la sirena construido y en marcha (ganancia 0).
+   * Llamar SIEMPRE dentro de un gesto válido del usuario (click, touchend, pointerup, keydown).
+   * - iOS: desbloquea el elemento con un WAV silencioso si aún no está desbloqueado; si ya
+   *   lo está y hay alarma pendiente, reanuda/coloca la sirena.
+   * - Otros: crea/reanuda el AudioContext y deja el grafo de la sirena en marcha (ganancia 0).
    */
   unlock() {
     this._configureSession();
@@ -143,6 +190,25 @@ export class Siren {
     }
 
     return this._unlockWebAudio();
+  }
+
+  /**
+   * Activación explícita del sonido (botón "Activar sonido" o botón de sonido).
+   * Debe llamarse de forma síncrona dentro de un gesto del usuario.
+   * Reproduce un tono breve de confirmación para que el usuario compruebe que se escucha.
+   */
+  activate() {
+    this.enabled = true;
+    this._configureSession();
+
+    if (this._ios) {
+      if (this._confirmMedia()) return true;
+    }
+
+    this._unlockWebAudio();
+    this._applyGain();
+    this._playConfirmWebAudio();
+    return true;
   }
 
   setEnabled(on) {
@@ -196,45 +262,112 @@ export class Siren {
   }
 
   // ------------------------------------------------------------ iOS (elemento <audio>)
-  _primeMedia() {
+  _ensureMediaElement() {
+    if (this._audioEl) return true;
     try {
-      if (!this._audioEl) {
-        if (
-          typeof Audio === 'undefined' ||
-          typeof URL === 'undefined' ||
-          typeof URL.createObjectURL !== 'function'
-        ) {
-          this._mediaUnavailable = true;
-          return false;
+      if (
+        typeof Audio === 'undefined' ||
+        typeof URL === 'undefined' ||
+        typeof URL.createObjectURL !== 'function'
+      ) {
+        this._mediaUnavailable = true;
+        return false;
+      }
+      const el = new Audio();
+      el.preload = 'auto';
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.setAttribute('aria-hidden', 'true');
+      el.style.display = 'none';
+      if (typeof document !== 'undefined' && document.body) document.body.appendChild(el);
+
+      el.addEventListener('ended', () => {
+        if (this._mediaActive === 'confirm') {
+          this._mediaActive = 'none';
+          if (this.playing && this.enabled) this._startMedia();
         }
-        const el = new Audio();
-        el.preload = 'auto';
-        el.playsInline = true;
-        el.setAttribute('playsinline', '');
-        el.setAttribute('webkit-playsinline', '');
-        el.setAttribute('aria-hidden', 'true');
-        el.style.display = 'none';
-        if (typeof document !== 'undefined' && document.body) document.body.appendChild(el);
+      });
 
-        this._audioEl = el;
-        this._sirenUrl = URL.createObjectURL(createSirenWavBlob());
-        this._mediaUnlocked = false;
-        this._mediaUnlocking = false;
-        this._mediaActive = 'none';
-      }
+      this._audioEl = el;
+      this._sirenUrl = URL.createObjectURL(createSirenWavBlob());
+      this._confirmUrl = URL.createObjectURL(createConfirmWavBlob());
+      this._mediaUnlocked = false;
+      this._mediaBusy = false;
+      this._mediaActive = 'none';
+      return true;
+    } catch {
+      this._audioEl = null;
+      this._mediaUnavailable = true;
+      return false;
+    }
+  }
 
-      const el = this._audioEl;
+  /**
+   * Activación con tono audible de confirmación (mismo elemento que usará la sirena).
+   * Se llama dentro del clic de "Activar sonido".
+   */
+  _confirmMedia() {
+    if (!this._ensureMediaElement()) return false;
 
-      // Ya desbloqueado: si hay alarma activa, asegurar que esté sonando; si no, no hacer nada.
-      if (this._mediaUnlocked) {
-        this._startMedia();
-        return true;
-      }
-      if (this._mediaUnlocking) return true;
+    const el = this._audioEl;
+    if (this._mediaBusy) return true;
 
-      // Desbloqueo: reproducir un WAV silencioso dentro del gesto.
-      // No se usa el volumen porque iOS lo ignora; el silencio está en el propio archivo.
-      this._mediaUnlocking = true;
+    this._mediaBusy = true;
+    try {
+      el.muted = false;
+      el.loop = false;
+      el.src = this._confirmUrl;
+      this._mediaActive = 'confirm';
+    } catch {
+      this._mediaBusy = false;
+      return false;
+    }
+
+    let p;
+    try {
+      p = el.play();
+    } catch {
+      p = null;
+    }
+    if (!p || typeof p.then !== 'function') {
+      this._mediaBusy = false;
+      this._mediaActive = 'none';
+      return false;
+    }
+
+    p.then(() => {
+      this._mediaBusy = false;
+      this._mediaUnlocked = true;
+      // El tono de confirmación sigue sonando y termina solo (evento 'ended').
+      // Si ya hay una alarma activa, la sirena toma el control de inmediato.
+      if (this.playing && this.enabled) this._startMedia();
+    }).catch(() => {
+      this._mediaBusy = false;
+      this._mediaUnlocked = false;
+      if (this._mediaActive === 'confirm') this._mediaActive = 'none';
+    });
+
+    return true;
+  }
+
+  /**
+   * Desbloqueo silencioso para gestos generales (cuando el usuario entró "sin sonido"
+   * o la activación previa no se completó). Nunca suena nada.
+   */
+  _primeMedia() {
+    if (!this._ensureMediaElement()) return false;
+
+    const el = this._audioEl;
+    if (this._mediaUnlocked) {
+      this._startMedia();
+      return true;
+    }
+    // No interrumpir un desbloqueo o un tono de confirmación en curso.
+    if (this._mediaBusy || this._mediaActive === 'confirm') return true;
+
+    this._mediaBusy = true;
+    try {
       el.muted = true;
       el.loop = false;
       el.src = SILENT_WAV_DATA_URL;
@@ -247,14 +380,16 @@ export class Siren {
         p = null;
       }
       if (!p || typeof p.then !== 'function') {
-        this._mediaUnlocking = false;
+        this._mediaBusy = false;
         el.muted = false;
-        this._mediaActive = 'none';
+        if (this._mediaActive === 'silent') this._mediaActive = 'none';
         return false;
       }
 
       p.then(() => {
-        this._mediaUnlocking = false;
+        this._mediaBusy = false;
+        // Si otra reproducción tomó el control mientras tanto, no tocar nada.
+        if (this._mediaActive !== 'silent') return;
         this._mediaUnlocked = true;
         try {
           el.pause();
@@ -265,36 +400,35 @@ export class Siren {
         el.muted = false;
         if (this.playing && this.enabled) this._startMedia();
       }).catch(() => {
-        // Gesto no válido para iOS (p. ej. pointerdown): se reintenta en el siguiente evento.
-        this._mediaUnlocking = false;
+        this._mediaBusy = false;
         el.muted = false;
         if (this._mediaActive === 'silent') this._mediaActive = 'none';
       });
 
       return true;
     } catch {
-      this._audioEl = null;
-      this._mediaUnavailable = true;
+      this._mediaBusy = false;
+      el.muted = false;
       return false;
     }
   }
 
   /**
    * Inicia (o reanuda) la sirena en el MISMO elemento <audio> ya desbloqueado.
-   * Solo se llama cuando playing && enabled.
+   * Solo actúa cuando playing && enabled.
    */
   _startMedia() {
     const el = this._audioEl;
     if (!el || !this.playing || !this.enabled) return;
-    if (this._mediaUnlocking || !this._mediaUnlocked) return;
+    if (this._mediaBusy || !this._mediaUnlocked) return;
 
     try {
       el.muted = false;
-      el.loop = true;
 
       if (this._mediaActive !== 'siren') {
-        el.pause();
-        el.src = this._sirenUrl;
+        if (!el.paused) el.pause();
+        el.src = this._sirenUrl; // sin load(): WebKit cancela play() pendientes al recargar
+        el.loop = true;
         this._mediaActive = 'siren';
       }
 
@@ -356,6 +490,49 @@ export class Siren {
       /* sin audio disponible */
     }
     return Promise.resolve();
+  }
+
+  /** Tono de confirmación con Web Audio (escritorio / Android). */
+  _playConfirmWebAudio() {
+    if (!this.ctx) return;
+    try {
+      const ctx = this.ctx;
+      if (ctx.state !== 'running') {
+        const p = ctx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+      const t0 = ctx.currentTime + 0.02;
+      const notes = [
+        { f: 880, t: 0, d: 0.16 },
+        { f: 1174.66, t: 0.17, d: 0.24 },
+      ];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = n.f;
+        const harm = ctx.createOscillator();
+        harm.type = 'triangle';
+        harm.frequency.value = n.f * 2;
+        const g = ctx.createGain();
+        const gh = ctx.createGain();
+        gh.gain.value = 0.2;
+        const start = t0 + n.t;
+        const end = start + n.d;
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(g);
+        harm.connect(gh);
+        gh.connect(g);
+        g.connect(ctx.destination);
+        osc.start(start);
+        harm.start(start);
+        osc.stop(end + 0.03);
+        harm.stop(end + 0.03);
+      }
+    } catch {
+      /* sin audio disponible */
+    }
   }
 
   _buildNodes() {

@@ -18,6 +18,8 @@ const siren = new Siren();
 let speed = 1;
 let scene = null;
 let ui = null;
+let appReady = false;
+let unlockArmed = false;
 
 function selectZone(id) {
   const zoneId = id && system.byId[id] ? id : null;
@@ -25,7 +27,46 @@ function selectZone(id) {
   ui?.setSelectedZone(zoneId);
 }
 
+/**
+ * Se ejecuta al pulsar "Activar sonido y entrar" o "Entrar sin sonido".
+ * Con sonido: siren.activate() corre de forma síncrona dentro del clic, reproduce el
+ * tono de confirmación y deja el audio desbloqueado para la sesión.
+ */
+function enterApp(withSound) {
+  if (withSound) {
+    siren.activate();
+    ui.setSoundEnabled(true);
+  } else {
+    siren.setEnabled(false);
+    ui.setSoundEnabled(false);
+  }
+  ui.dismissWelcome();
+  armUnlock();
+  appReady = true;
+  last = performance.now();
+  acc = 0;
+  ui.update();
+}
+
+/**
+ * Tras entrar, cualquier gesto válido (click, touchend, pointerup, keydown o pointerdown
+ * de ratón) reintenta el desbloqueo silencioso o reanuda la sirena si quedó pendiente.
+ * Importante: en pantallas táctiles el pointerdown NO cuenta como gesto en iOS.
+ */
+function armUnlock() {
+  if (unlockArmed) return;
+  unlockArmed = true;
+  const onGesture = (e) => {
+    if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return;
+    siren.unlock();
+  };
+  for (const evt of ['click', 'touchend', 'pointerup', 'keydown', 'pointerdown']) {
+    window.addEventListener(evt, onGesture, { passive: true, capture: true });
+  }
+}
+
 ui = new UI(system, {
+  onEnter: (withSound) => enterApp(withSound),
   onScenario: (id) => {
     siren.unlock();
     system.activateScenario(id);
@@ -47,8 +88,10 @@ ui = new UI(system, {
   },
   onSound: () => {
     const next = !siren.enabled;
-    siren.setEnabled(next);
+    if (next) siren.activate();
+    else siren.setEnabled(false);
     ui.setSoundEnabled(next);
+    siren.setPlaying(system.sirenOn);
   },
   onSelectZone: (id) => selectZone(id),
   onView: (view) => scene?.setView(view),
@@ -74,12 +117,6 @@ try {
   host.replaceChildren(fallback);
 }
 
-// Desbloquea el audio en gestos válidos para iOS (click/touchend/keydown, además de pointerdown).
-const unlockAudio = () => siren.unlock();
-for (const evt of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
-  window.addEventListener(evt, unlockAudio, { passive: true, capture: true });
-}
-
 ui.setSelectedZone(null);
 ui.setSoundEnabled(siren.enabled);
 ui.setWallMode('cut');
@@ -95,17 +132,19 @@ function frame(now) {
   const dtReal = Math.min((now - last) / 1000, 0.5);
   last = now;
 
-  // Simulación a paso fijo (0.1 s) con velocidad ajustable.
-  acc += dtReal * speed;
-  let guard = 0;
-  while (acc >= 0.1 && guard < 120) {
-    system.step(0.1);
-    acc -= 0.1;
-    guard += 1;
+  if (appReady) {
+    // Simulación a paso fijo (0.1 s) con velocidad ajustable.
+    acc += dtReal * speed;
+    let guard = 0;
+    while (acc >= 0.1 && guard < 120) {
+      system.step(0.1);
+      acc -= 0.1;
+      guard += 1;
+    }
+    if (acc > 0.4) acc = 0.2;
   }
-  if (acc > 0.4) acc = 0.2;
 
-  siren.setPlaying(system.sirenOn);
+  siren.setPlaying(appReady && system.sirenOn);
   scene?.update(dtReal, system, now / 1000);
 
   if (now - lastUi > 90) {

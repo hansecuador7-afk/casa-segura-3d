@@ -60,6 +60,10 @@ export class UI {
     this._cache = new Map();
 
     this.el = {
+      app: document.getElementById('app'),
+      welcome: document.getElementById('welcome'),
+      welcomeEnable: document.getElementById('welcomeEnable'),
+      welcomeMuted: document.getElementById('welcomeMuted'),
       statusPill: document.getElementById('statusPill'),
       statusPillText: document.getElementById('statusPillText'),
       simClock: document.getElementById('simClock'),
@@ -106,6 +110,20 @@ export class UI {
     this._buildScenarios();
     this._buildZoneRows();
     this._bindControls();
+    this._bindWelcome();
+  }
+
+  _bindWelcome() {
+    this.el.welcomeEnable?.addEventListener('click', () => this.handlers.onEnter?.(true));
+    this.el.welcomeMuted?.addEventListener('click', () => this.handlers.onEnter?.(false));
+    // Enfocar la acción principal al cargar (accesibilidad y claridad).
+    requestAnimationFrame(() => this.el.welcomeEnable?.focus({ preventScroll: true }));
+  }
+
+  dismissWelcome() {
+    if (!this.el.welcome) return;
+    this.el.welcome.hidden = true;
+    this.el.app?.removeAttribute('inert');
   }
 
   // ------------------------------------------------------------ construcción
