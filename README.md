@@ -1,6 +1,6 @@
 # Casa Segura · Gemelo digital 3D de alarma contra incendios
 
-Demo funcional de una **vivienda pequeña de 6 zonas** con sistema de detección y alarma contra incendios: sensores de humo y temperatura simulados, lógica de confirmación de alarma, sirena, balizas visuales, panel de control, registro de eventos y escenarios de prueba.
+Demo funcional de una **vivienda pequeña de 6 zonas** con sistema de detección y alarma contra incendios: sensores de humo y temperatura simulados, crecimiento del fuego, propagación de humo entre recintos, puertas cortafuego, verificación de lecturas, sirena, balizas visuales, panel de control, registro de eventos y **11 escenarios** de demostración.
 
 > 🔗 **Demo en línea:** https://hansecuador7-afk.github.io/casa-segura-3d/
 
@@ -10,20 +10,25 @@ Demo funcional de una **vivienda pequeña de 6 zonas** con sistema de detección
 
 ![Alarma activa en la cocina](docs/preview-alarma.png)
 
+![Sobrecarga eléctrica en el pasillo](docs/preview-pasillo.png)
+
 ## Qué incluye
 
 - **Pantalla inicial de permiso de audio**: al entrar, la demo pide activar el sonido con un botón. Al pulsarlo se reproduce un tono breve de confirmación y el audio queda habilitado para toda la sesión; también existe la opción **Entrar sin sonido** (se puede activar después con el botón de sonido). Hasta que se activa, no suena nada.
 - **Casa 3D interactiva** (Three.js): 2 dormitorios, sala–comedor, cocina, pasillo y baño, con mobiliario, pisos texturizados, ventanas, puerta principal, escalón y sendero. Cámara orbital (girar, acercar, desplazar) y vistas **3/4**, **Planta** y **Frente**.
 - **Vista de corte / paredes completas**: modelo arquitectónico con muros bajos o fachada completa con ventanas, puerta, muebles altos y campana extractora.
-- **6 zonas con detector óptico + térmico** sobre el plano: etiquetas flotantes con temperatura y humo en tiempo real. Clic en un detector o ambiente abre la ficha de la zona.
-- **Simulación física sencilla y explicable**:
-  - Calefacción por foco, enfriamiento y ventilación.
-  - Propagación de humo por el grafo de puertas y aberturas (sala ↔ cocina ↔ pasillo ↔ dormitorios/baño).
-  - Umbrales de **alerta** (45 °C / humo 12) y **alarma** (57 °C / humo 35) con tiempo de confirmación (1,2 s / 2,2 s) para evitar falsos disparos.
+- **6 zonas con detector óptico + térmico** sobre el plano: etiquetas flotantes con temperatura y humo en tiempo real y anillo de verificación. Clic en un detector o ambiente abre la ficha de la zona con temperatura, humo, **tasa de subida (ΔT °C/min)** y estado detallado.
+- **Simulación física explicable y con más matices**:
+  - **Crecimiento del fuego por etapas**: cada incendio arranca con una fracción de su potencia y crece hasta estabilizarse (curva de rampa configurable por escenario).
+  - **Conatos sin llama que pueden avivarse**: un humo lento (sofá, cable) puede evolucionar a incendio abierto si no se atiende.
+  - **Fuentes eléctricas**: mucho humo y poco calor (cable recalentado, tomacorriente con sobrecarga).
+  - **Propagación de humo** por el grafo de puertas y aberturas (arco sala–cocina y puertas del pasillo). La **puerta cortafuego** del dormitorio 2 puede cerrarse y reduce la fuga de humo a un 12 % (se muestra la puerta cerrada en el 3D).
+  - **Detección combinada**: umbral de **alerta** (45 °C / humo 12) y **alarma** (57 °C / humo 35), más **detección térmica rápida por tasa de subida** (≥ 55 °C/min con T ≥ 30 °C). El vapor no dispara esta última.
+  - **Verificación antes de confirmar**: cada cambio de estado exige permanecer por encima del umbral durante 1,2 s (alerta) o 2,2 s (alarma). Mientras tanto la interfaz muestra *Verificando…* y la cuenta atrás.
   - Alarmas enclavadas (latched) hasta restablecer el sistema.
 - **Panel de alarma**: estados Normal, Alerta preventiva, Avería de sensor, Simulacro y Alarma de incendio; salidas (sirena, balizas, zonas en alarma), acciones **Silenciar sirena** y **Restablecer**, pestañas de **Zonas** y **Eventos**.
 - **Sirena bitonal** generada en el navegador (sin archivos externos): Web Audio API en escritorio/Android y un WAV bitonal reproducido con un único elemento `<audio>` reutilizado en **iPhone/iPad**, donde así suena incluso con el interruptor de silencio activado. En iOS el elemento se desbloquea con el tono de confirmación del botón **Activar sonido** (mismo elemento que luego usa la sirena); la sirena suena únicamente durante una alarma o simulacro y se pausa de verdad al silenciar o restablecer. Las balizas y el resaltado rojo de la zona siguen activos al silenciar la sirena; una nueva alarma la reactiva. Botón de sonido general.
-- **Escenarios de demostración**: incendio en cocina, conato de humo en la sala, incendio en dormitorio, vapor en el baño (falsa alarma), fallo de sensor y simulacro de prueba de 6 s.
+- **11 escenarios de demostración** (ver tabla).
 - **Velocidad de simulación** 1× / 5× / 20×, reloj de simulación y registro de eventos con marca de tiempo.
 - **Diseño responsive**: en móvil la vista 3D queda fija arriba mientras se desplazan escenarios y panel.
 
@@ -31,12 +36,17 @@ Demo funcional de una **vivienda pequeña de 6 zonas** con sistema de detección
 
 | Escenario | Qué demuestra |
 |---|---|
-| Incendio en la cocina | Alerta por humo → alarma por humo y temperatura → sirena + balizas. |
-| Conato de humo en la sala | El sistema avisa con alerta antes de declarar la alarma; el humo se propaga a la cocina y al pasillo. |
-| Incendio en dormitorio | Detección en zona privada y propagación por el pasillo. |
-| Vapor en el baño | Falsa alarma: solo se activa la alerta (sin sirena) y la zona vuelve sola a normal al cesar el vapor. |
-| Fallo de sensor | El panel reporta la avería; el resto del sistema sigue operando. |
-| Simulacro de prueba | Comprueba sirena y balizas de todas las zonas durante 6 s. |
+| **Incendio en la cocina** | Fuego en la estufa con crecimiento progresivo; alerta por humo/tasa de subida → alarma por humo y temperatura → sirena + balizas; el humo pasa por el arco a la sala. |
+| **Cortina en llamas en la sala** | Fuego de crecimiento rápido junto a la ventana; alarma temprana y propagación por el arco hacia la cocina (que entra en alerta). |
+| **Conato de humo en la sala** | Humo lento sin llama: alerta temprana; si no se atiende, a los 22 s el conato **se aviva** y pasa a incendio abierto. |
+| **Incendio en el dormitorio principal** | Detección en zona privada, crecimiento del fuego y humo que se filtra al pasillo hasta ponerlo en alerta. |
+| **Cable recalentado en dormitorio** | Fuente eléctrica: humo abundante con temperatura moderada; la alarma salta por humo (el detector térmico no se dispara). |
+| **Incendio en el dormitorio 2** | Fuego en la cama; el humo sale al pasillo (alerta) y desde ahí al resto de la casa. |
+| **Dormitorio 2 con puerta cerrada** | El mismo fuego con la puerta cortafuego cerrada: el dormitorio alarma, pero el pasillo y el resto de la casa quedan protegidos. Se aprecia la puerta cerrada en el 3D. |
+| **Sobrecarga eléctrica en el pasillo** | Tomacorriente recalentado: humo denso sin llama que bloquea el pasillo y invade dormitorios, baño, sala y cocina. |
+| **Vapor en el baño** | Falsa alarma: solo se activa la alerta (sin sirena) y la zona vuelve sola a normal al cesar el vapor. |
+| **Fallo de sensor** | El panel reporta la avería del dormitorio 2; el resto del sistema sigue operando. |
+| **Simulacro de prueba** | Comprueba sirena y balizas de todas las zonas durante 6 s. |
 
 ## Ejecutar en local
 
@@ -70,15 +80,19 @@ La lógica (`simulation.js`) está desacoplada de la vista: recibe pasos de 0,1 
 
 ### Modelo de simulación (resumen)
 
-- Temperatura: `dT/dt = aporte − 0,03·(T − T_base)`; humo: `dS/dt = aporte − 0,05·S`.
-- Fuego: +5 °C/s y +6,4 de humo/s (escalado por potencia). Conato: +2,4 °C/s y +4,2/s. Vapor: humo limitado a 19 (por debajo del umbral de alarma).
-- Propagación de humo entre zonas: flujo proporcional a la diferencia de concentración y a la conductancia de la abertura (0,05 en el arco sala–cocina; 0,028–0,03 en puertas).
-- Confirmación: una lectura debe mantenerse por encima del umbral durante el tiempo configurado antes de cambiar de estado.
-- Las alarmas quedan enclavadas hasta pulsar **Restablecer**.
+- Temperatura: `dT/dt = aporte − 0,03·(T − T_base)`; humo: `dS/dt = aporte − 0,05·S`; paso fijo de 0,1 s.
+- **Fuego**: aporte base de +5 °C/s y +6,4 de humo/s, multiplicado por `powerNow`. `powerNow` crece linealmente desde `startPower` hasta la potencia máxima en `ramp` segundos (p. ej., cocina: 0,55 → 1,0 en 6 s).
+- **Conato (smolder)**: +2,3 °C/s y +4,3 de humo/s; con `igniteAfter` (22 s en el sofá) se convierte en fuego abierto (+5 °C/s y +6,4/s con rampa de 5 s desde 0,6) y se registra el avivamiento.
+- **Eléctrico (electrical)**: +1,45 °C/s y +5,7 de humo/s, con temperatura limitada a 90 °C (alarma por humo, no por calor).
+- **Vapor**: humo limitado a 19 (por debajo del umbral de alarma), +0,35 °C/s, duración 12 s; al terminar la fuente la zona se normaliza sola.
+- **Detección**: alarma si T ≥ 57 °C o humo ≥ 35; alerta si T ≥ 45 °C, humo ≥ 12 o **tasa de subida ≥ 55 °C/min con T ≥ 30 °C**. La tasa se calcula como derivada suavizada de la temperatura (`rate = 0,82·rate + 0,18·dT/dt·60`).
+- **Verificación**: la condición debe sostenerse 1,2 s (alerta) o 2,2 s (alarma) antes de cambiar de estado; la UI muestra la cuenta atrás. Las alarmas quedan enclavadas hasta **Restablecer**.
+- **Propagación de humo**: flujo entre zonas `(S_a − S_b)·k·factor_puerta`; `k` = 0,05 en el arco sala–cocina, 0,03 en sala–pasillo y 0,032 en las puertas del pasillo. La puerta cortafuego del dormitorio 2 aporta un factor de 0,12 mientras el escenario de puerta cerrada está activo.
+- Lógica y pruebas en `src/simulation.js` y `tests/simulation.test.mjs` (18 pruebas en total con las de audio).
 
 ## Notas de uso
 
-- El navegador exige una interacción del usuario para reproducir audio: la sirena se habilita con el primer clic o toque (por ejemplo, al pulsar un escenario). Si el botón dice **Sonido activo**, el audio está permitido.
+- El navegador exige una interacción del usuario para reproducir audio: la demo lo resuelve con la **pantalla inicial de permiso**. Si el botón de la barra superior dice **Sonido activo**, el audio está permitido.
 - **Al entrar** la demo muestra una pantalla para **activar el sonido**. Al pulsar **Activar sonido y entrar** se escucha un tono breve de confirmación (dos notas suaves) y el audio queda permitido para el resto de la sesión; la sirena no suena hasta que hay una alarma o un simulacro. Si se elige **Entrar sin sonido**, no se reproduce nada y puede activarse luego con el botón de sonido.
 - **En iPhone / iPad**: la activación usa el mismo elemento `<audio>` que después reproduce la sirena (WebKit da permiso de reproducción por elemento). El tono de confirmación es la primera reproducción audible y se hace dentro del gesto del botón; el desbloqueo silencioso posterior solo se intenta con gestos válidos (`click`, `touchend`, `pointerup`, `keydown`; nunca con el `pointerdown` táctil). La sirena suena aunque el interruptor de timbre/silencio esté activado y se pausa al silenciar, restablecer o desactivar el sonido. El volumen se controla con los botones físicos de volumen multimedia del teléfono (iOS no permite cambiarlo desde JavaScript). Se declara `navigator.audioSession.type = 'playback'` cuando el navegador lo admite (Safari 16.4+). Si el tono de confirmación no se escucha, subí el volumen multimedia: es la señal de que el audio del teléfono está funcionando.
 - En escritorio y Android la sirena usa Web Audio API; si el navegador suspende el audio al cambiar de pestaña o recibir una llamada, se reanuda en cuanto la página vuelve a estar visible o el usuario la toca.

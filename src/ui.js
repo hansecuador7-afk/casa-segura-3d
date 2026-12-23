@@ -1,4 +1,4 @@
-import { ZONES, SCENARIOS } from './config.js';
+import { ZONES, SCENARIOS, THRESHOLDS } from './config.js';
 
 const ICONS = {
   flame:
@@ -9,6 +9,8 @@ const ICONS = {
   steam:
     '<path d="M12 3c3 4 5 6.6 5 9.5a5 5 0 0 1-10 0C7 9.6 9 7 12 3z"/><path d="M9.3 13.6c.9.9 1.8 1.2 2.7 1.2s1.8-.3 2.7-1.2"/>',
   fault: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>',
+  plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-6 6 6 6 0 0 1-6-6V8z"/><path d="M12 17v5"/>',
+  door: '<path d="M5 21h14"/><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><circle cx="15.4" cy="12" r=".9" fill="currentColor" stroke="none"/><path d="M9.5 21v-6"/><path d="M9.5 15h5"/>',
   test: '<path d="M9 3h6"/><path d="M10 3v6l-4.6 8.2A2 2 0 0 0 7.1 20h9.8a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M8 14h8"/>',
   shield:
     '<path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 9.5 4.1-1.3 7-5.1 7-9.5V6l-7-3z"/><path d="m9 12 2.2 2.2L15.2 10"/>',
@@ -84,6 +86,7 @@ export class UI {
       zcSmoke: document.getElementById('zcSmoke'),
       zcTempBar: document.getElementById('zcTempBar'),
       zcSmokeBar: document.getElementById('zcSmokeBar'),
+      zcTempFoot: document.getElementById('zcTempFoot'),
       zcMetrics: document.getElementById('zcMetrics'),
       statusCard: document.getElementById('statusCard'),
       statusIcon: document.getElementById('statusIcon'),
@@ -404,9 +407,11 @@ export class UI {
       const ref = this.rowRefs.get(def.id);
       const z = sys.byId[def.id];
       const fault = z.state === 'fallo';
+      const pending = !fault && !z.latched && z.candidate !== z.state && z.candidate !== 'normal' && z.candidateTime > 0.12;
       ref.row.dataset.state = z.state;
+      ref.row.dataset.pending = pending ? 'true' : 'false';
       ref.row.classList.toggle('is-selected', def.id === this.selectedZone);
-      this._setText(ref.chip, STATE_LABEL[z.state] || z.state);
+      this._setText(ref.chip, pending ? 'Verificando…' : STATE_LABEL[z.state] || z.state);
 
       const tempPct = fault ? 0 : Math.max(0, Math.min(100, (z.temp / 100) * 100));
       const smokePct = fault ? 0 : Math.max(0, Math.min(100, z.smoke));
@@ -444,19 +449,32 @@ export class UI {
     if (!z) return;
     const card = this.el.zoneCard;
     const fault = z.state === 'fallo';
+    const pending = !fault && !z.latched && z.candidate !== z.state && z.candidate !== 'normal' && z.candidateTime > 0.12;
+    const visualState = pending ? z.candidate : z.state;
+
     card.dataset.state = z.state;
-    this.el.zcMetrics.dataset.state = z.state;
-    this.el.zcState.dataset.state = z.state;
-    this._setText(this.el.zcState, STATE_LABEL[z.state] || z.state);
+    this.el.zcMetrics.dataset.state = visualState;
+    this.el.zcState.dataset.state = visualState;
+    this._setText(
+      this.el.zcState,
+      pending ? `Verificando ${z.candidate === 'alarma' ? 'alarma' : 'alerta'}` : STATE_LABEL[z.state] || z.state
+    );
 
     this._setText(this.el.zcTemp, fault ? '—' : `${z.temp.toFixed(1)} °C`);
     this._setText(this.el.zcSmoke, fault ? '—' : `${Math.round(z.smoke)} / 100`);
     this.el.zcTempBar.style.width = `${fault ? 0 : Math.max(0, Math.min(100, z.temp))}%`;
     this.el.zcSmokeBar.style.width = `${fault ? 0 : Math.max(0, Math.min(100, z.smoke))}%`;
+    this._setText(
+      this.el.zcTempFoot,
+      fault ? '—' : `ΔT ${Math.max(0, z.rate).toFixed(0)} °C/min · Alarma ${THRESHOLDS.tempAlarm} °C`
+    );
 
     let foot;
     if (fault) foot = 'Sensor sin comunicación. Restablece el sistema.';
-    else if (z.source) {
+    else if (pending) {
+      const remain = Math.max(0, THRESHOLDS.confirm[z.candidate] - z.candidateTime);
+      foot = `Confirmando ${z.candidate}: quedan ${remain.toFixed(1)} s de verificación.`;
+    } else if (z.source) {
       foot = `Fuente activa: ${z.source.label}${z.source.type === 'steam' ? ' · posible falsa alarma' : ''}`;
     } else if (z.state === 'normal') foot = 'Sin fuentes activas en esta zona.';
     else foot = 'Afectada por propagación de humo desde otra zona.';

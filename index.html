@@ -73,16 +73,19 @@
         <aside class="panel panel-left" aria-label="Escenarios de demostración">
           <div class="panel-head">
             <h2>Escenarios</h2>
-            <span class="panel-tag">Clic para simular</span>
+            <span class="panel-tag">11 escenarios</span>
           </div>
-          <p class="panel-lead">Inyecta un evento en la vivienda y observa cómo responde el sistema en tiempo real.</p>
+          <p class="panel-lead">
+            Inyecta un evento en la vivienda y observa la simulación: el fuego crece, el humo se propaga y el panel decide.
+          </p>
           <div id="scenarioList" class="scenarios"></div>
 
           <div class="howto">
             <h2>Cómo probar</h2>
             <ol>
-              <li>Elige un escenario y mira el detector y la zona afectada.</li>
-              <li>La <b class="txt-amber">alerta</b> avisa; la <b class="txt-red">alarma</b> activa sirena y balizas.</li>
+              <li>Elige un escenario: el fuego crece y el humo se propaga por puertas y arcos.</li>
+              <li>Cada zona pasa por <b class="txt-amber">verificación</b> antes de confirmar la alerta; la <b class="txt-red">alarma</b> activa sirena y balizas.</li>
+              <li>Compara <b>Dormitorio 2</b> con y sin <b>puerta cerrada</b>: el humo queda confinado.</li>
               <li>Pulsa <b>Silenciar</b> y después <b>Restablecer</b> para volver a la normalidad.</li>
             </ol>
           </div>
@@ -140,7 +143,7 @@
                   <span class="zc-metric-value" id="zcTemp">22.6 °C</span>
                 </div>
                 <div class="zc-bar"><i id="zcTempBar" class="zc-bar-fill is-temp"></i></div>
-                <div class="zc-metric-foot">Umbral de alarma: 57 °C</div>
+                <div class="zc-metric-foot" id="zcTempFoot">ΔT 0 °C/min · Alarma 57 °C</div>
               </div>
               <div class="zc-metric">
                 <div class="zc-metric-top">

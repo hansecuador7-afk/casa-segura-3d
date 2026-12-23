@@ -595,6 +595,22 @@ export class HouseScene {
     this.house.add(mainDoorGroup);
     this.cutHiddens.push(mainDoorGroup);
 
+    // puerta cortafuego del dormitorio 2: se muestra cerrada en el escenario de confinamiento
+    const doorCloseGroup = new THREE.Group();
+    const closeLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.0, 0.78), M.door);
+    closeLeaf.position.set(1.5, 0.98, -3.25);
+    closeLeaf.castShadow = true;
+    closeLeaf.receiveShadow = true;
+    doorCloseGroup.add(closeLeaf);
+    const dh1 = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), M.brass);
+    dh1.position.set(1.452, 1.0, -2.94);
+    const dh2 = dh1.clone();
+    dh2.position.x = 1.548;
+    doorCloseGroup.add(dh1, dh2);
+    doorCloseGroup.visible = false;
+    this.house.add(doorCloseGroup);
+    this.closeDoor = { group: doorCloseGroup, leaf: closeLeaf, handles: [dh1, dh2] };
+
     // ventanas
     this.addWindow('front', -4.75, 1.2);
     this.addWindow('front', -1.85, 1.2);
@@ -1330,6 +1346,9 @@ export class HouseScene {
 
       if (updateLabels) {
         rt.labelEl.dataset.state = mode;
+        const pending =
+          !zs.fault && !zs.latched && zs.candidate !== zs.state && zs.candidate !== 'normal' && zs.candidateTime > 0.12;
+        rt.labelEl.dataset.pending = pending ? zs.candidate : '';
         rt.valEl.textContent = zs.fault
           ? 'sin señal'
           : `${zs.temp.toFixed(1)}°C · H ${Math.round(zs.smoke)}`;
@@ -1387,9 +1406,10 @@ export class HouseScene {
           pos.needsUpdate = true;
 
           if (s.type === 'fire') {
+            const pw = s.powerNow ?? s.power ?? 1;
             rt.flame.visible = true;
             rt.flame.position.set(fx[0], fx[1], fx[2]);
-            rt.flame.scale.setScalar(0.62 + 0.46 * s.power);
+            rt.flame.scale.setScalar(0.55 + 0.5 * pw);
             rt.flameParts.forEach((m, k) => {
               const wob = 0.5 + 0.5 * Math.sin(t * (11.5 + k * 2.3) + k * 1.7 + i);
               m.scale.set(1 - 0.07 * k, 0.82 + 0.5 * wob, 1 - 0.07 * k);
@@ -1399,7 +1419,7 @@ export class HouseScene {
             if (!flameSet) {
               flameSet = true;
               this.flameLight.position.set(fx[0], fx[1] + 0.75, fx[2]);
-              this.flameLight.intensity = (9 + 7 * (0.5 + 0.5 * Math.sin(t * 17 + i))) * (0.7 + 0.5 * s.power);
+              this.flameLight.intensity = (9 + 7 * (0.5 + 0.5 * Math.sin(t * 17 + i))) * (0.55 + 0.6 * pw);
             }
           }
         }
@@ -1407,6 +1427,33 @@ export class HouseScene {
     }
 
     if (!flameSet) this.flameLight.intensity = 0;
+
+    // Puerta cortafuego del dormitorio 2: cerrada solo mientras el escenario de confinamiento está activo.
+    if (this.closeDoor) {
+      let closed = false;
+      for (const z of system.zones) {
+        const doors = z.source && z.source.doors;
+        if (doors && doors['pasillo-dorm2'] != null) {
+          closed = true;
+          break;
+        }
+      }
+      const cd = this.closeDoor;
+      cd.group.visible = closed;
+      if (closed) {
+        if (this.cut) {
+          const top = CUT_HEIGHT - 0.02;
+          const h = top + 0.02;
+          cd.leaf.scale.y = h / 2.0;
+          cd.leaf.position.y = -0.02 + h / 2;
+          cd.handles.forEach((hnd) => (hnd.visible = false));
+        } else {
+          cd.leaf.scale.y = 1;
+          cd.leaf.position.y = 0.98;
+          cd.handles.forEach((hnd) => (hnd.visible = true));
+        }
+      }
+    }
 
     this.renderer.render(this.scene, this.camera);
     this.labelRenderer.render(this.scene, this.camera);
