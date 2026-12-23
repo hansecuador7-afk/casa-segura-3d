@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a1120" />
+    <meta
+      name="description"
+      content="Gemelo digital 3D de una vivienda con sistema de detección y alarma contra incendios: sensores de humo y temperatura, sirena y balizas."
+    />
+    <title>Casa Segura · Sistema de Alarma Contra Incendios 3D</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1628'/%3E%3Cpath d='M32 12c2 8 12 11 12 23a12 12 0 0 1-24 0c0-5 2.5-8 5-10 0 4 2 6 4 7-1-6 1-14 3-20z' fill='%23ff7a45'/%3E%3Cpath d='M32 34c2 3 5 5 5 9a5 5 0 0 1-10 0c0-4 3-5 5-9z' fill='%23ffd166'/%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-DOk-BbFp.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CnfyExzl.css">
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3c1 3.2 5 4.8 5 9a5 5 0 0 1-10 0c0-2 .9-3.3 2-4.3.3 1.6 1 2.5 2 3.1-.3-2.6.1-5.4 1-7.8z" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Casa Segura</h1>
+            <p>Gemelo digital · Detección y alarma contra incendios</p>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div id="statusPill" class="status-pill" data-status="normal" role="status" aria-live="polite">
+            <span class="pill-dot"></span>
+            <span id="statusPillText">Sistema normal</span>
+          </div>
+          <div class="sim-clock" title="Tiempo de simulación">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3.2 2" />
+            </svg>
+            <span id="simClock">00:00</span>
+          </div>
+          <div class="speed-group" role="group" aria-label="Velocidad de simulación">
+            <span class="speed-label">Velocidad</span>
+            <div class="segmented" id="speedGroup">
+              <button type="button" class="seg-btn is-active" data-speed="1">1×</button>
+              <button type="button" class="seg-btn" data-speed="5">5×</button>
+              <button type="button" class="seg-btn" data-speed="20">20×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="soundBtn" class="ghost-btn sound-btn" aria-pressed="true" title="Activar o desactivar el sonido de la sirena">
+            <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5z" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+              <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+            </svg>
+            <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5z" />
+              <path d="m16 9 5 6" />
+              <path d="m21 9-5 6" />
+            </svg>
+            <span id="soundLabel">Sonido activo</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <!-- Panel izquierdo: escenarios -->
+        <aside class="panel panel-left" aria-label="Escenarios de demostración">
+          <div class="panel-head">
+            <h2>Escenarios</h2>
+            <span class="panel-tag">Clic para simular</span>
+          </div>
+          <p class="panel-lead">Inyecta un evento en la vivienda y observa cómo responde el sistema en tiempo real.</p>
+          <div id="scenarioList" class="scenarios"></div>
+
+          <div class="howto">
+            <h2>Cómo probar</h2>
+            <ol>
+              <li>Elige un escenario y mira el detector y la zona afectada.</li>
+              <li>La <b class="txt-amber">alerta</b> avisa; la <b class="txt-red">alarma</b> activa sirena y balizas.</li>
+              <li>Pulsa <b>Silenciar</b> y después <b>Restablecer</b> para volver a la normalidad.</li>
+            </ol>
+          </div>
+        </aside>
+
+        <!-- Centro: vista 3D -->
+        <section class="viewport" aria-label="Vista 3D de la vivienda">
+          <div id="canvasHost" class="canvas-host"></div>
+
+          <div class="view-tools" role="group" aria-label="Vistas de cámara">
+            <button type="button" class="tool-btn is-active" data-view="iso">3/4</button>
+            <button type="button" class="tool-btn" data-view="top">Planta</button>
+            <button type="button" class="tool-btn" data-view="front">Frente</button>
+            <span class="tool-sep" aria-hidden="true"></span>
+            <button type="button" class="tool-btn" id="wallBtn" aria-pressed="false" title="Alternar entre vista de corte y paredes completas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 4l9 6.5" />
+                <path d="M5 9.5V20h14V9.5" />
+              </svg>
+              <span id="wallBtnLabel">Paredes completas</span>
+            </button>
+          </div>
+
+          <div class="legend" aria-label="Leyenda de estados">
+            <span class="legend-item"><i class="dot dot-normal"></i>Normal</span>
+            <span class="legend-item"><i class="dot dot-alerta"></i>Alerta</span>
+            <span class="legend-item"><i class="dot dot-alarma"></i>Alarma</span>
+            <span class="legend-item"><i class="dot dot-fallo"></i>Avería</span>
+          </div>
+
+          <div class="canvas-hint">Arrastra para girar · Rueda para acercar · Clic en un detector o ambiente</div>
+
+          <!-- Ficha de la zona seleccionada -->
+          <div id="zoneCard" class="zone-card" hidden>
+            <button type="button" id="zcClose" class="zc-close" aria-label="Cerrar ficha de zona">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+            <div class="zc-head">
+              <span id="zcDot" class="state-dot"></span>
+              <div>
+                <div class="zc-kicker">Zona <span id="zcNumber">1</span> · <span id="zcSensor">Óptico + térmico</span></div>
+                <h3 id="zcName">Sala – Comedor</h3>
+              </div>
+            </div>
+            <div class="zc-statusline">
+              <span id="zcState" class="state-chip" data-state="normal">Normal</span>
+              <span id="zcFoot" class="zc-foot">Sin fuentes activas en esta zona.</span>
+            </div>
+            <div class="zc-metrics" id="zcMetrics" data-state="normal">
+              <div class="zc-metric">
+                <div class="zc-metric-top">
+                  <span class="zc-metric-label">Temperatura</span>
+                  <span class="zc-metric-value" id="zcTemp">22.6 °C</span>
+                </div>
+                <div class="zc-bar"><i id="zcTempBar" class="zc-bar-fill is-temp"></i></div>
+                <div class="zc-metric-foot">Umbral de alarma: 57 °C</div>
+              </div>
+              <div class="zc-metric">
+                <div class="zc-metric-top">
+                  <span class="zc-metric-label">Humo</span>
+                  <span class="zc-metric-value" id="zcSmoke">0 / 100</span>
+                </div>
+                <div class="zc-bar"><i id="zcSmokeBar" class="zc-bar-fill is-smoke"></i></div>
+                <div class="zc-metric-foot">Umbral de alarma: 35 / 100</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel derecho: panel de control -->
+        <aside class="panel panel-right" aria-label="Panel de control de alarma">
+          <section id="statusCard" class="status-card" data-status="normal">
+            <div class="status-top">
+              <div class="status-icon" id="statusIcon" aria-hidden="true"></div>
+              <div class="status-copy">
+                <span class="status-kicker">Panel de alarma</span>
+                <strong id="statusTitle">Sistema normal</strong>
+              </div>
+            </div>
+            <p id="statusDesc" class="status-desc">Todos los sensores operan con normalidad. No hay alertas ni averías.</p>
+            <div class="outputs">
+              <div class="out" id="outSiren">
+                <span class="out-label">Sirena</span>
+                <span class="out-val" id="outSirenVal">En espera</span>
+              </div>
+              <div class="out" id="outStrobe">
+                <span class="out-label">Balizas</span>
+                <span class="out-val" id="outStrobeVal">En espera</span>
+              </div>
+              <div class="out" id="outAlarm">
+                <span class="out-label">En alarma</span>
+                <span class="out-val" id="outAlarmVal">0 zonas</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="actions" aria-label="Acciones del operador">
+            <button type="button" id="silenceBtn" class="action-btn silence" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                <path d="m16 9 5 6M21 9l-5 6" />
+              </svg>
+              Silenciar sirena
+            </button>
+            <button type="button" id="resetBtn" class="action-btn reset">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7" />
+                <path d="M3 4v5h5" />
+              </svg>
+              Restablecer
+            </button>
+          </section>
+
+          <div class="tabs" role="tablist" aria-label="Información del panel">
+            <button type="button" class="tab-btn is-active" data-tab="zones" role="tab" aria-selected="true">Zonas</button>
+            <button type="button" class="tab-btn" data-tab="events" role="tab" aria-selected="false">
+              Eventos <span id="eventsBadge" class="tab-badge">1</span>
+            </button>
+          </div>
+
+          <div id="tabZones" class="tab-content" role="tabpanel">
+            <div id="zoneList" class="zone-list"></div>
+          </div>
+
+          <div id="tabEvents" class="tab-content" role="tabpanel" hidden>
+            <ol id="eventList" class="event-list" aria-live="polite"></ol>
+          </div>
+
+          <p class="panel-foot">Demo interactiva · Sensores y lecturas simulados · <span id="simSpeedLabel">1×</span></p>
+        </aside>
+      </main>
+    </div>
+
+  </body>
+</html>
